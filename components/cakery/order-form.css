@@ -1,0 +1,553 @@
+/* ============================================================
+   ARYANA CAKERY - 3-STEP CAKE ORDER REQUEST FORM STYLES
+   ============================================================ */
+
+.order-stepper {
+  margin-bottom: 24px;
+}
+
+.order-stepper-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.order-step-item {
+  min-width: 0;
+}
+
+.order-step-pill {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #efe0e7;
+  background: #fdf9fb;
+  color: #8b6a77;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.order-step-pill[data-clickable='true'] {
+  cursor: pointer;
+}
+
+.order-step-pill[data-clickable='true']:hover {
+  background: #f9edf1;
+  border-color: #d6aab9;
+  color: var(--deep-pink, #a23860);
+}
+
+.order-step-pill.is-active {
+  background: #fdf2f6;
+  border-color: var(--deep-pink, #a23860);
+  color: var(--ink, #4a3039);
+  font-weight: 600;
+}
+
+.order-step-pill.is-done {
+  background: #f2f7f4;
+  border-color: #c8dcd0;
+  color: #3d5d4a;
+}
+
+.order-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #eee1e7;
+  color: #775762;
+}
+
+.order-step-pill.is-active .order-step-num {
+  background: var(--deep-pink, #a23860);
+  color: #ffffff;
+}
+
+.order-step-pill.is-done .order-step-num {
+  background: #547664;
+  color: #ffffff;
+}
+
+.order-step-num svg {
+  width: 12px;
+  height: 12px;
+}
+
+.order-step-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #f3e4eb;
+  overflow: hidden;
+}
+
+.order-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--deep-pink, #a23860);
+  transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Step header */
+.order-step-header {
+  margin-bottom: 22px;
+}
+
+.order-step-kicker {
+  display: block;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #916176;
+  margin-bottom: 6px;
+}
+
+.order-step-header h3 {
+  font-family: Fredoka, 'Arial Rounded MT Bold', sans-serif;
+  font-size: 1.65rem;
+  font-weight: 500;
+  color: var(--ink, #4a3039);
+  margin: 0;
+}
+
+.order-step-header p {
+  font-size: 0.87rem;
+  color: var(--body, #775762);
+  margin-top: 5px;
+}
+
+/* Occasion & Handover Choice Cards */
+.occasion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.choice-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1.5px solid #eadde3;
+  background: #fdf9fb;
+  color: var(--ink, #4a3039);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.choice-card:hover {
+  border-color: #d39fb3;
+  background: #fdf2f6;
+}
+
+.choice-card.is-selected {
+  border-color: var(--deep-pink, #a23860);
+  background: #fdf0f5;
+  color: #7c2144;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(162, 56, 96, 0.1);
+}
+
+.choice-card-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1.5px solid #d7bec8;
+  background: #ffffff;
+  color: transparent;
+  transition: all 0.18s ease;
+}
+
+.choice-card.is-selected .choice-card-check {
+  border-color: var(--deep-pink, #a23860);
+  background: var(--deep-pink, #a23860);
+  color: #ffffff;
+}
+
+.choice-card-check svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Handover Grid */
+.handover-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.handover-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 15px;
+  border: 1.5px solid #eadde3;
+  background: #fdf9fb;
+  color: var(--ink, #4a3039);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.handover-card:hover {
+  border-color: #d39fb3;
+  background: #fdf2f6;
+}
+
+.handover-card.is-selected {
+  border-color: var(--deep-pink, #a23860);
+  background: #fdf0f5;
+  box-shadow: 0 6px 18px rgba(162, 56, 96, 0.12);
+}
+
+.handover-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.handover-icon-wrap {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: #f5e3ec;
+  color: var(--deep-pink, #a23860);
+}
+
+.handover-icon-wrap svg {
+  width: 17px;
+  height: 17px;
+}
+
+.handover-card strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink, #4a3039);
+}
+
+.handover-card span {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--body, #775762);
+}
+
+/* Info boxes inside Step 2 */
+.handover-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid #d5e3da;
+  background: #eff5f1;
+  color: #3d5b49;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.handover-info-box svg {
+  width: 19px;
+  height: 19px;
+  color: #547664;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.handover-info-box strong {
+  display: block;
+  font-weight: 600;
+  color: #2f493a;
+  margin-bottom: 2px;
+}
+
+.delivery-notice-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #efd5df;
+  background: #fdf2f6;
+  color: #6d3149;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin-bottom: 18px;
+}
+
+.delivery-notice-box svg {
+  width: 18px;
+  height: 18px;
+  color: var(--deep-pink, #a23860);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.delivery-notice-box strong {
+  display: block;
+  font-weight: 600;
+  color: #5b2239;
+}
+
+/* Locked Read-Only City Field */
+.locked-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.locked-input-wrap input[readonly] {
+  background: #f3ecef !important;
+  color: #5d414d !important;
+  font-weight: 600;
+  border-color: #e4d4dc !important;
+  padding-right: 38px !important;
+  cursor: not-allowed;
+}
+
+.locked-input-icon {
+  position: absolute;
+  right: 12px;
+  width: 15px;
+  height: 15px;
+  color: #8b6a77;
+  pointer-events: none;
+}
+
+/* Request Summary Card on Step 3 */
+.order-summary-card {
+  margin-top: 22px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid #eadde3;
+  background: #fdf9fb;
+}
+
+.order-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #efe3e8;
+}
+
+.order-summary-header h4 {
+  margin: 0;
+  font-family: Fredoka, 'Arial Rounded MT Bold', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink, #4a3039);
+}
+
+.order-summary-edit {
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--deep-pink, #a23860);
+  cursor: pointer;
+}
+
+.order-summary-edit:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.order-summary-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.order-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.order-summary-row dt {
+  color: #826270;
+  flex-shrink: 0;
+}
+
+.order-summary-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink, #4a3039);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Mandatory Order Confirmation Notice */
+.order-policy-notice {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  border: 1px solid #ecd2dd;
+  background: #fff7fa;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: #5b3b48;
+}
+
+.order-policy-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.order-policy-lead svg {
+  width: 18px;
+  height: 18px;
+  color: var(--deep-pink, #a23860);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.order-policy-lead p {
+  color: #4f2f3c;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.order-policy-title {
+  font-weight: 600;
+  color: var(--ink, #4a3039);
+  margin: 8px 0 6px;
+}
+
+.order-policy-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  color: #634451;
+}
+
+/* Footer Action Buttons */
+.order-step-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.order-step-actions.is-single {
+  justify-content: flex-end;
+}
+
+.order-step-actions .btn {
+  min-height: 50px;
+  padding: 13px 24px;
+}
+
+.order-back-btn {
+  gap: 8px;
+}
+
+.order-next-btn {
+  flex: 1;
+  max-width: 260px;
+}
+
+@media (max-width: 600px) {
+  .order-step-pill {
+    padding: 7px 8px;
+    gap: 6px;
+    font-size: 0.72rem;
+  }
+
+  .order-step-num {
+    width: 20px;
+    height: 20px;
+    font-size: 0.68rem;
+  }
+
+  .occasion-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .handover-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .order-summary-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .order-summary-row dd {
+    text-align: left;
+  }
+
+  .order-step-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .order-next-btn {
+    max-width: none;
+    width: 100%;
+  }
+
+  .order-back-btn {
+    width: 100%;
+  }
+}

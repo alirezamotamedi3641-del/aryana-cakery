@@ -15,16 +15,14 @@ export const cakes:CakeImage[]=[
 ];
 export type FAQ=[string,string];
 export const homeFaqs:FAQ[]=[
-['How far in advance should I order?','Bespoke cake requests must be submitted at least 2 days in advance. For weddings, larger celebrations or detailed designs, get in touch earlier to discuss availability. Your date is confirmed with you before an order is agreed.'],
-['Can I send you a cake inspiration photo?','Absolutely. Upload a JPG, PNG or WebP photo with your enquiry and tell us which details you love, such as the colours, shape or decoration.'],
-['Do you make completely custom cakes?','Yes. Bespoke wedding and celebration cakes are at the heart of Aryana Cakery. Share your ideas and we can discuss a design for your occasion.'],
-['What cake flavours are available?','Tell us about the flavours you love when you enquire. Contact us to discuss the current flavour options and suitable combinations for your cake.'],
-['Do you make wedding cakes?','Yes, we create bespoke wedding cakes. Tell us your wedding date, guest numbers and ideas so we can discuss the design, size and arrangements with you.'],
-["Do you make children’s birthday cakes?",'Yes. From playful themes to pastel celebrations, send us your child’s favourite colours, interests and any inspiration photos to start the conversation.'],
-['Can you accommodate dietary requirements?','Please tell us about any allergies or dietary requirements before ordering. Contact us to discuss your requirements; suitability and any allergen concerns must be confirmed directly with the cakery.'],
-['Where do I collect my cake?','Collect from Aryana Cakery, 314 Stanningley Road, Leeds, LS13 3EG. We confirm the collection arrangements with you. Hours currently shown are 10am–2pm; please check your collection day and time with us.'],
-['Do you deliver?','Contact us to discuss delivery requirements and whether arrangements are available for your date and location. Delivery is not confirmed by submitting an enquiry.'],
-['How do I pay?','Contact us to discuss payment options. The cake price, any payment requirements and the arrangements will be confirmed directly before you place your order.'],
+['How far in advance should I order?','Please submit your request at least 3 days in advance. All orders are subject to availability.'],
+['How do I place an order?','Complete our online cake request form. We’ll contact you to discuss your design, confirm availability, provide a price and arrange your deposit.'],
+['Do I need to pay a deposit?','Yes, a 50% non-refundable deposit is required to secure your booking. Your order is only confirmed once the deposit has been received.'],
+['How do I pay the remaining balance?','The remaining balance is payable in cash on collection. For deliveries, we’ll confirm payment arrangements directly with you.'],
+['Do you offer collection and delivery?','Collection is available from 314 Stanningley Road, Bramley, Leeds, LS13 3EG. Delivery is available within Leeds only, with an additional fee.'],
+['Can I change my order after booking?','Once your booking is confirmed, we cannot accept changes. Please double-check all details before paying your deposit.'],
+['Can you accommodate allergies or dietary requirements?','Please tell us about any allergies or dietary requirements before booking. Our kitchen handles common allergens, so we cannot guarantee allergen-free cakes.'],
+['What should I check when collecting my cake?','Please carefully check the spelling, numbers, decorations and other details before leaving. Let us know immediately if anything needs correcting.'],
 ];
 export type Category={slug:string;name:string;short:string;icon:string;image:string;eyebrow:string;h1:string;intro:string;metaTitle:string;metaDescription:string;heading:string;body:string;details:{title:string;text:string}[];images:string[];galleryNote?:string;steps:string[];faqs:FAQ[];related:string[]};
 export const categories:Category[]=[
