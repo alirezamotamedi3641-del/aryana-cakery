@@ -9,7 +9,9 @@ import {
   CalendarDays,
   Camera as Instagram,
   Check,
+  Clock,
   Heart,
+  HeartHandshake,
   LoaderCircle,
   Lock,
   MapPin,
@@ -17,6 +19,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +29,7 @@ import {
   WEB3FORMS_ACCESS_KEY,
   WEB3FORMS_ENDPOINT,
   earliestCakeOrderDate,
+  earliestWeddingOrderDate,
   formatUkOrderDate,
   validateStep1,
   validateStep2,
@@ -39,6 +43,8 @@ const INITIAL_FIELDS: OrderFormFields = {
   occasion: '',
   guests: '',
   eventDate: '',
+  weddingTime: '',
+  weddingAddress: '',
   handover: '',
   address: '',
   postcode: '',
@@ -68,7 +74,11 @@ function mapUrlOccasion(raw: string): string {
 export function OrderForm({ standalone = false }: { standalone?: boolean }) {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [fields, setFields] = useState<OrderFormFields>(INITIAL_FIELDS);
-  const [minDate, setMinDate] = useState('');
+  const [standardMinDate, setStandardMinDate] = useState('');
+  const [weddingMinDate, setWeddingMinDate] = useState('');
+  const [weddingConfirmed, setWeddingConfirmed] = useState(false);
+  const [weddingModalOpen, setWeddingModalOpen] = useState(false);
+  const [weddingPendingContinue, setWeddingPendingContinue] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,7 +88,11 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMinDate(earliestCakeOrderDate());
+    const syncDates = () => {
+      setStandardMinDate(earliestCakeOrderDate());
+      setWeddingMinDate(earliestWeddingOrderDate());
+    };
+    syncDates();
 
     const params = new URLSearchParams(window.location.search);
     const idea = params.get('inspiration');
@@ -92,11 +106,12 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
       }));
     }
 
-    const timer = window.setInterval(() => {
-      setMinDate(earliestCakeOrderDate());
-    }, 60000);
+    const timer = window.setInterval(syncDates, 60000);
     return () => clearInterval(timer);
   }, []);
+
+  const isWedding = fields.occasion === 'Wedding';
+  const activeMinDate = isWedding ? weddingMinDate : standardMinDate;
 
   function updateField<K extends keyof OrderFormFields>(key: K, value: OrderFormFields[K]) {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -107,9 +122,63 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
     panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  function handleSelectOccasion(occasion: string) {
+    if (error) setError('');
+
+    if (occasion === 'Wedding') {
+      if (!weddingConfirmed) {
+        setWeddingPendingContinue(false);
+        setWeddingModalOpen(true);
+        return;
+      }
+      updateField('occasion', 'Wedding');
+      return;
+    }
+
+    setFields((prev) => ({ ...prev, occasion }));
+  }
+
+  function handleConfirmWeddingModal() {
+    const minW = earliestWeddingOrderDate();
+    setWeddingMinDate(minW);
+    setWeddingConfirmed(true);
+    setWeddingModalOpen(false);
+    setError('');
+
+    setFields((prev) => ({
+      ...prev,
+      occasion: 'Wedding',
+      eventDate: prev.eventDate && prev.eventDate < minW ? '' : prev.eventDate,
+    }));
+
+    if (weddingPendingContinue) {
+      setWeddingPendingContinue(false);
+      const nextFields: OrderFormFields = {
+        ...fields,
+        occasion: 'Wedding',
+        eventDate: fields.eventDate && fields.eventDate < minW ? '' : fields.eventDate,
+      };
+      const invalid = validateStep1(nextFields);
+      if (!invalid) {
+        setStep(2);
+        scrollPanelToTop();
+      }
+    }
+  }
+
+  function handleCancelWeddingModal() {
+    setWeddingModalOpen(false);
+    setWeddingPendingContinue(false);
+  }
+
   function handleNextStep() {
     setError('');
     if (step === 1) {
+      if (fields.occasion === 'Wedding' && !weddingConfirmed) {
+        setWeddingPendingContinue(true);
+        setWeddingModalOpen(true);
+        return;
+      }
       const invalid = validateStep1(fields);
       if (invalid) {
         setError(invalid);
@@ -147,7 +216,6 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
     e.preventDefault();
     if (busy) return;
 
-    // Re-validate all 3 steps cleanly before submission
     const s1 = validateStep1(fields);
     if (s1) {
       setStep(1);
@@ -200,6 +268,13 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
       botcheck: false,
     };
 
+    if (fields.occasion === 'Wedding') {
+      payload['Exact Time of Wedding'] = fields.weddingTime.trim();
+      payload['Exact Wedding Address'] = fields.weddingAddress.trim();
+      payload['Wedding Booking Notice Confirmed'] =
+        'Confirmed: 2-month lead time and formal confirmation from Aryana Cakery required before any deposit is accepted.';
+    }
+
     if (fields.email.trim()) {
       payload.replyto = fields.email.trim();
     }
@@ -244,6 +319,7 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
   function handleReset() {
     setSubmittedSummary(null);
     setFields(INITIAL_FIELDS);
+    setWeddingConfirmed(false);
     setStep(1);
     setError('');
     setHoneypot('');
@@ -284,8 +360,8 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
             <CalendarDays aria-hidden="true" />
             <p>
               <strong>A little time for a little magic.</strong>
-              Bespoke cake requests require at least 3 days’ notice (the earliest selectable date
-              is 3 days from today).
+              Bespoke celebration cakes require at least 7 days’ notice. Wedding cake bookings
+              require a 2-month lead time.
             </p>
           </div>
 
@@ -324,9 +400,20 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                 <strong>{submittedSummary.occasion.toLowerCase()}</strong> celebration.
               </p>
               <p className="reference">
-                Aryana Cakery will contact you on <strong>{submittedSummary.phone}</strong> to
-                confirm availability, finalise your cake details and pricing, and arrange your 50%
-                deposit.
+                {submittedSummary.occasion === 'Wedding' ? (
+                  <>
+                    Aryana Cakery will review your wedding enquiry and contact you on{' '}
+                    <strong>{submittedSummary.phone}</strong>. Please note wedding cake bookings can
+                    only be finalised following our formal confirmation, and no deposits are accepted
+                    prior to this approval.
+                  </>
+                ) : (
+                  <>
+                    Aryana Cakery will contact you on <strong>{submittedSummary.phone}</strong> to
+                    confirm availability, finalise your cake details and pricing, and arrange your
+                    50% deposit.
+                  </>
+                )}
               </p>
               <p className="text-sm text-[#775762]">
                 Please note your order is not confirmed yet until we have spoken with you and
@@ -407,7 +494,7 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                               role="radio"
                               aria-checked={isSelected}
                               className={`choice-card ${isSelected ? 'is-selected' : ''}`}
-                              onClick={() => updateField('occasion', occasion)}
+                              onClick={() => handleSelectOccasion(occasion)}
                             >
                               <span>{occasion}</span>
                               <span className="choice-card-check" aria-hidden="true">
@@ -445,17 +532,69 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                         id="order-date"
                         name="eventDate"
                         type="date"
-                        min={minDate}
+                        min={activeMinDate}
                         value={fields.eventDate}
-                        onFocus={() => setMinDate(earliestCakeOrderDate())}
+                        onFocus={() => {
+                          setStandardMinDate(earliestCakeOrderDate());
+                          setWeddingMinDate(earliestWeddingOrderDate());
+                        }}
                         onChange={(e) => updateField('eventDate', e.target.value)}
                         required
                         aria-describedby="order-date-help"
                       />
                       <small id="order-date-help">
-                        Earliest available date is 3 days from today.
+                        {isWedding
+                          ? 'Wedding cakes require at least a 2-month lead time.'
+                          : 'Earliest available date is 7 days from today.'}
                       </small>
                     </div>
+
+                    {/* Wedding-only required fields */}
+                    {isWedding && (
+                      <div className="wedding-fields-box">
+                        <div className="wedding-fields-banner" role="note">
+                          <HeartHandshake aria-hidden="true" />
+                          <span>
+                            <strong>Wedding cake details:</strong> Wedding bookings require a
+                            2-month lead time and formal confirmation from Aryana Cakery before any
+                            deposit is accepted.
+                          </span>
+                        </div>
+
+                        <div className="field">
+                          <Label htmlFor="order-wedding-time">
+                            Exact time of the wedding <span>*</span>
+                          </Label>
+                          <Input
+                            id="order-wedding-time"
+                            name="weddingTime"
+                            type="time"
+                            value={fields.weddingTime}
+                            onChange={(e) => updateField('weddingTime', e.target.value)}
+                            required
+                            aria-describedby="order-wedding-time-help"
+                          />
+                          <small id="order-wedding-time-help">
+                            Please provide the exact ceremony or cake setup time.
+                          </small>
+                        </div>
+
+                        <div className="field full">
+                          <Label htmlFor="order-wedding-address">
+                            Exact wedding address <span>*</span>
+                          </Label>
+                          <Input
+                            id="order-wedding-address"
+                            name="weddingAddress"
+                            value={fields.weddingAddress}
+                            onChange={(e) => updateField('weddingAddress', e.target.value)}
+                            placeholder="Venue name, street address and postcode"
+                            required
+                            maxLength={240}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {error && (
@@ -483,7 +622,10 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                   <div className="order-step-header">
                     <span className="order-step-kicker">Step 2 of 3</span>
                     <h3>Collection or Delivery</h3>
-                    <p>Choose whether you’d like to collect from our Leeds cakery or request delivery.</p>
+                    <p>
+                      Choose whether you’d like to collect from our Leeds cakery or request
+                      delivery.
+                    </p>
                   </div>
 
                   <div
@@ -753,6 +895,18 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                         <dt>Event date</dt>
                         <dd>{formatUkOrderDate(fields.eventDate)}</dd>
                       </div>
+                      {fields.occasion === 'Wedding' && (
+                        <>
+                          <div className="order-summary-row">
+                            <dt>Wedding time</dt>
+                            <dd>{fields.weddingTime}</dd>
+                          </div>
+                          <div className="order-summary-row">
+                            <dt>Wedding address</dt>
+                            <dd>{fields.weddingAddress.trim()}</dd>
+                          </div>
+                        </>
+                      )}
                       <div className="order-summary-row">
                         <dt>Handover</dt>
                         <dd>
@@ -771,10 +925,23 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                     <div className="order-policy-lead">
                       <AlertCircle aria-hidden="true" />
                       <p>
-                        Your order is not confirmed yet. A{' '}
-                        <strong>50% non-refundable deposit</strong> is required to secure your
-                        booking. We&apos;ll contact you after receiving your request to confirm
-                        availability, final details, pricing and arrange the deposit.
+                        {fields.occasion === 'Wedding' ? (
+                          <>
+                            Wedding cake bookings require a <strong>2-month lead time</strong> and
+                            can only be finalised following{' '}
+                            <strong>formal confirmation from Aryana Cakery</strong>, as no deposits
+                            will be accepted prior to this approval. Once approved, a{' '}
+                            <strong>50% non-refundable deposit</strong> is required to secure your
+                            booking.
+                          </>
+                        ) : (
+                          <>
+                            Your order is not confirmed yet. A{' '}
+                            <strong>50% non-refundable deposit</strong> is required to secure your
+                            booking. We&apos;ll contact you after receiving your request to confirm
+                            availability, final details, pricing and arrange the deposit.
+                          </>
+                        )}
                       </p>
                     </div>
                     <p className="order-policy-title">Please note:</p>
@@ -834,6 +1001,50 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
           )}
         </div>
       </div>
+
+      {/* Wedding Cake Booking Notice Pop-up Modal */}
+      <Dialog
+        open={weddingModalOpen}
+        onOpenChange={(open) => {
+          if (!open) handleCancelWeddingModal();
+        }}
+      >
+        <DialogContent className="wedding-modal-dialog" showCloseButton={false}>
+          <div className="wedding-modal-badge" aria-hidden="true">
+            <HeartHandshake />
+          </div>
+          <DialogTitle className="wedding-modal-title">
+            Wedding Cake Booking Notice
+          </DialogTitle>
+          <DialogDescription className="wedding-modal-body">
+            Wedding cake bookings require a <strong>2-month lead time</strong> and can only be
+            finalised following <strong>formal confirmation from Aryana Cakery</strong>, as no
+            deposits will be accepted prior to this approval.
+          </DialogDescription>
+          <div className="wedding-modal-sub">
+            <Clock className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5 text-[#a23860]" aria-hidden="true" />
+            For wedding cake requests, we also require the <strong>exact wedding address</strong>{' '}
+            and the <strong>exact time of the wedding</strong>.
+          </div>
+          <div className="wedding-modal-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handleCancelWeddingModal}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleConfirmWeddingModal}
+            >
+              <span>Confirm &amp; Continue</span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

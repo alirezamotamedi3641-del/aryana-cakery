@@ -16,20 +16,38 @@ export const ORDER_OCCASIONS = [
 export type OrderOccasion = (typeof ORDER_OCCASIONS)[number];
 export type HandoverMethod = 'collection' | 'delivery';
 
-/**
- * Returns the earliest selectable cake event date (3 calendar days from today in UK time),
- * disabling today and the next 2 calendar days.
- */
-export function earliestCakeOrderDate(now = new Date()): string {
+function ukTodayParts(now = new Date()): [number, number, number] {
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/London',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).format(now);
-  const parts = today.split('-').map(Number);
-  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + 3, 12));
+  const [y, m, d] = today.split('-').map(Number);
+  return [y, m, d];
+}
+
+/**
+ * Returns the earliest selectable cake event date (7 calendar days from today in UK time),
+ * disabling today and the next 6 calendar days.
+ */
+export function earliestCakeOrderDate(now = new Date()): string {
+  const [year, month, day] = ukTodayParts(now);
+  const date = new Date(Date.UTC(year, month - 1, day + 7, 12));
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Returns the earliest selectable wedding cake date (2 calendar months from today in UK time).
+ */
+export function earliestWeddingOrderDate(now = new Date()): string {
+  const [year, month, day] = ukTodayParts(now);
+  const targetMonthIndex = month - 1 + 2;
+  const targetYear = year + Math.floor(targetMonthIndex / 12);
+  const normalizedMonth = ((targetMonthIndex % 12) + 12) % 12;
+  const lastDayOfTargetMonth = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
+  const clampedDay = Math.min(day, lastDayOfTargetMonth);
+  return new Date(Date.UTC(targetYear, normalizedMonth, clampedDay, 12)).toISOString().slice(0, 10);
 }
 
 /**
@@ -61,6 +79,8 @@ export type OrderFormFields = {
   occasion: string;
   guests: string;
   eventDate: string;
+  weddingTime: string;
+  weddingAddress: string;
   handover: '' | HandoverMethod;
   address: string;
   postcode: string;
@@ -82,9 +102,22 @@ export function validateStep1(fields: OrderFormFields, now = new Date()): string
   if (!isValidIsoDate(fields.eventDate)) {
     return 'Please choose a valid event date.';
   }
-  const minDate = earliestCakeOrderDate(now);
-  if (fields.eventDate < minDate) {
-    return 'The earliest available event date is 3 days from today.';
+  if (fields.occasion === 'Wedding') {
+    const weddingMin = earliestWeddingOrderDate(now);
+    if (fields.eventDate < weddingMin) {
+      return 'Wedding cake bookings require at least a 2-month lead time.';
+    }
+    if (!fields.weddingTime.trim()) {
+      return 'Please enter the exact time of the wedding.';
+    }
+    if (!fields.weddingAddress.trim() || fields.weddingAddress.trim().length < 5) {
+      return 'Please enter the exact address of the wedding.';
+    }
+  } else {
+    const minDate = earliestCakeOrderDate(now);
+    if (fields.eventDate < minDate) {
+      return 'The earliest available event date is 7 days from today.';
+    }
   }
   return null;
 }
@@ -145,7 +178,7 @@ export function validateEnquiry(data: EnquiryFields, now = new Date()): string |
     return 'Please choose a valid date.';
   }
   if (data.date < earliestCakeOrderDate(now)) {
-    return 'Please choose a date at least 3 days from today.';
+    return 'Please choose a date at least 7 days from today.';
   }
   if (data.message.trim().length < 10 || data.message.length > 5000) {
     return 'Please tell us a little about your cake (10–5,000 characters).';
