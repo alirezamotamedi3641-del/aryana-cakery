@@ -904,66 +904,62 @@
   color: #866875;
 }
 
-/* Live Approximate Servings Summary */
-.servings-summary-box {
-  margin-top: 14px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid #d5e3da;
-  background: #f1f7f3;
-  color: #355040;
-}
-
-.servings-summary-head {
+/* Compact per-tier servings subtitle inside each tier box */
+.tier-servings-subtitle {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #2f493a;
-}
-
-.servings-summary-head span:last-child {
-  font-weight: 500;
-  color: #4f6c5b;
-  font-size: 0.76rem;
-}
-
-.servings-summary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 5px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #f0e3e9;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #7c5f6c;
   font-variant-numeric: tabular-nums;
 }
 
-.servings-stat {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid #dce9e1;
-}
-
-.servings-stat.is-primary {
-  border-color: #9ec0ac;
-  box-shadow: 0 2px 8px rgba(53, 80, 64, 0.07);
-}
-
-.servings-stat-label {
-  display: block;
-  font-size: 0.73rem;
-  color: #5a7465;
-  margin-bottom: 2px;
-}
-
-.servings-stat-value {
-  display: block;
-  font-family: Fredoka, 'Arial Rounded MT Bold', sans-serif;
-  font-size: 1.15rem;
+.tier-servings-subtitle strong {
   font-weight: 500;
-  color: #264031;
-  line-height: 1.2;
+  color: #5b3e4b;
+}
+
+.tier-servings-subtitle strong.is-primary {
+  font-weight: 600;
+  color: var(--deep-pink, #a23860);
+}
+
+/* Slim single-line total servings bar when multiple tiers are added */
+.servings-total-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #d7e5dc;
+  background: #f2f7f4;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #42604e;
+  font-variant-numeric: tabular-nums;
+}
+
+.servings-total-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.servings-total-values strong {
+  font-weight: 600;
+  color: #2f4d3b;
+}
+
+.servings-total-values strong.is-primary {
+  color: #23402f;
 }
 
 @media (max-width: 600px) {
@@ -975,10 +971,6 @@
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-  }
-
-  .servings-summary-grid {
-    grid-template-columns: 1fr;
   }
 
   .cake-size-header {

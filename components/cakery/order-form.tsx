@@ -661,6 +661,21 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                                   );
                                 })}
                               </div>
+
+                              {selectedSize !== '' && (
+                                <div className="tier-servings-subtitle">
+                                  <span>Approx. servings:</span>
+                                  <strong className={!isWedding ? 'is-primary' : ''}>
+                                    {CAKE_SERVING_GUIDE[selectedSize].partyMin}–
+                                    {CAKE_SERVING_GUIDE[selectedSize].partyMax} party
+                                  </strong>
+                                  <span aria-hidden="true">·</span>
+                                  <strong className={isWedding ? 'is-primary' : ''}>
+                                    {CAKE_SERVING_GUIDE[selectedSize].weddingMin}–
+                                    {CAKE_SERVING_GUIDE[selectedSize].weddingMax} wedding
+                                  </strong>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -684,30 +699,22 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                         </span>
                       </div>
 
-                      {servingsTotals.selectedCount > 0 && (
+                      {servingsTotals.selectedCount > 1 && (
                         <div
-                          className="servings-summary-box"
+                          className="servings-total-line"
                           role="status"
                           aria-live="polite"
                         >
-                          <div className="servings-summary-head">
-                            <span>Approximate total servings</span>
-                            <span>{formatCakeTiers(fields.cakeTiers)}</span>
-                          </div>
-                          <div className="servings-summary-grid">
-                            <div className={`servings-stat ${!isWedding ? 'is-primary' : ''}`}>
-                              <span className="servings-stat-label">Party Servings</span>
-                              <span className="servings-stat-value">
-                                {servingsTotals.partyMin}–{servingsTotals.partyMax}
-                              </span>
-                            </div>
-                            <div className={`servings-stat ${isWedding ? 'is-primary' : ''}`}>
-                              <span className="servings-stat-label">Wedding Servings</span>
-                              <span className="servings-stat-value">
-                                {servingsTotals.weddingMin}–{servingsTotals.weddingMax}
-                              </span>
-                            </div>
-                          </div>
+                          <span>Approx. total ({formatCakeTiers(fields.cakeTiers)}):</span>
+                          <span className="servings-total-values">
+                            <strong className={!isWedding ? 'is-primary' : ''}>
+                              {servingsTotals.partyMin}–{servingsTotals.partyMax} party
+                            </strong>
+                            <span aria-hidden="true">·</span>
+                            <strong className={isWedding ? 'is-primary' : ''}>
+                              {servingsTotals.weddingMin}–{servingsTotals.weddingMax} wedding
+                            </strong>
+                          </span>
                         </div>
                       )}
                     </div>
