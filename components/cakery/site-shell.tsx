@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { Header } from '@/components/cakery/header';
 import { Footer } from '@/components/cakery/sections';
+import { WhatsAppWidget } from '@/components/cakery/whatsapp-widget';
 
 export function SiteShell({
   children,
@@ -18,7 +19,12 @@ export function SiteShell({
     pathname === '/cake-order-preview' || pathname.startsWith('/cake-order-preview/');
 
   if (isStandalonePreview) {
-    return <>{children}</>;
+    return (
+      <>
+        {children}
+        <WhatsAppWidget />
+      </>
+    );
   }
 
   return (
@@ -29,6 +35,7 @@ export function SiteShell({
       <Header />
       {children}
       <Footer year={year} />
+      <WhatsAppWidget />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: schemaJson }}

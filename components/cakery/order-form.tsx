@@ -12,10 +12,13 @@ import {
   Clock,
   Heart,
   HeartHandshake,
+  Info,
   LoaderCircle,
   Lock,
   MapPin,
+  Plus,
   Store,
+  Trash2,
   Truck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,15 +28,21 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { business } from '@/lib/cakery';
 import {
+  CAKE_SERVING_GUIDE,
+  CAKE_SIZES,
+  MAX_CAKE_TIERS,
   ORDER_OCCASIONS,
   WEB3FORMS_ACCESS_KEY,
   WEB3FORMS_ENDPOINT,
+  calculateCakeServings,
   earliestCakeOrderDate,
   earliestWeddingOrderDate,
+  formatCakeTiers,
   formatUkOrderDate,
   validateStep1,
   validateStep2,
   validateStep3,
+  type CakeSizeInches,
   type HandoverMethod,
   type OrderFormFields,
 } from '@/lib/enquiry';
@@ -41,7 +50,7 @@ import './order-form.css';
 
 const INITIAL_FIELDS: OrderFormFields = {
   occasion: '',
-  guests: '',
+  cakeTiers: [8],
   eventDate: '',
   weddingTime: '',
   weddingAddress: '',
@@ -56,7 +65,7 @@ const INITIAL_FIELDS: OrderFormFields = {
 };
 
 const STEPS = [
-  { number: 1, title: 'Your Celebration', shortTitle: 'Celebration' },
+  { number: 1, title: 'Celebration & Cake Size', shortTitle: 'Celebration' },
   { number: 2, title: 'Collection or Delivery', shortTitle: 'Handover' },
   { number: 3, title: 'Your Details', shortTitle: 'Your Details' },
 ] as const;
@@ -79,6 +88,7 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
   const [weddingConfirmed, setWeddingConfirmed] = useState(false);
   const [weddingModalOpen, setWeddingModalOpen] = useState(false);
   const [weddingPendingContinue, setWeddingPendingContinue] = useState(false);
+  const [showServingGuide, setShowServingGuide] = useState(false);
   const [honeypot, setHoneypot] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -112,9 +122,41 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
 
   const isWedding = fields.occasion === 'Wedding';
   const activeMinDate = isWedding ? weddingMinDate : standardMinDate;
+  const servingsTotals = calculateCakeServings(fields.cakeTiers);
 
   function updateField<K extends keyof OrderFormFields>(key: K, value: OrderFormFields[K]) {
     setFields((prev) => ({ ...prev, [key]: value }));
+    if (error) setError('');
+  }
+
+  function handleSelectTierSize(tierIndex: number, size: CakeSizeInches) {
+    setFields((prev) => {
+      const nextTiers = [...prev.cakeTiers];
+      nextTiers[tierIndex] = size;
+      return { ...prev, cakeTiers: nextTiers };
+    });
+    if (error) setError('');
+  }
+
+  function handleAddTier() {
+    setFields((prev) => {
+      if (prev.cakeTiers.length >= MAX_CAKE_TIERS) return prev;
+      const lastSize = prev.cakeTiers[prev.cakeTiers.length - 1];
+      const suggestedSize: CakeSizeInches =
+        lastSize === 12 ? 10 : lastSize === 10 ? 8 : 6;
+      return { ...prev, cakeTiers: [...prev.cakeTiers, suggestedSize] };
+    });
+    if (error) setError('');
+  }
+
+  function handleRemoveTier(tierIndex: number) {
+    setFields((prev) => {
+      if (prev.cakeTiers.length <= 1) return prev;
+      return {
+        ...prev,
+        cakeTiers: prev.cakeTiers.filter((_, idx) => idx !== tierIndex),
+      };
+    });
     if (error) setError('');
   }
 
@@ -249,13 +291,18 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
         ? `Collection — ${business.address}`
         : `Delivery — ${fields.address.trim()}, ${cleanPostcode}, Leeds`;
 
+    const cakeSizeSummary = formatCakeTiers(fields.cakeTiers);
+    const calculatedServings = calculateCakeServings(fields.cakeTiers);
+
     const payload: Record<string, string | boolean> = {
       access_key: WEB3FORMS_ACCESS_KEY,
       subject: `New Cake Order Request (${fields.occasion}) — ${standalone ? 'Order Page' : 'Homepage'}`,
       from_name: fields.fullName.trim(),
       'Form Source': formSource,
       Occasion: fields.occasion,
-      'Number of Guests': fields.guests.trim(),
+      'Cake Size & Tiers': cakeSizeSummary,
+      'Approx. Party Servings': `${calculatedServings.partyMin}–${calculatedServings.partyMax} portions`,
+      'Approx. Wedding Servings': `${calculatedServings.weddingMin}–${calculatedServings.weddingMax} portions`,
       'Event Date': `${fields.eventDate} (${formatUkOrderDate(fields.eventDate)})`,
       'Collection or Delivery': fields.handover === 'collection' ? 'Collection' : 'Delivery',
       'Handover Details': handoverLabel,
@@ -466,13 +513,16 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                 </div>
               </nav>
 
-              {/* STEP 1 — YOUR CELEBRATION */}
+              {/* STEP 1 — CELEBRATION & CAKE SIZE */}
               {step === 1 && (
                 <div>
                   <div className="order-step-header">
                     <span className="order-step-kicker">Step 1 of 3</span>
-                    <h3>Your Celebration</h3>
-                    <p>Tell us what you’re celebrating, when it is and how many guests to expect.</p>
+                    <h3>Celebration &amp; Cake Size</h3>
+                    <p>
+                      Tell us what you’re celebrating, choose your cake size and tiers, and pick
+                      your event date.
+                    </p>
                   </div>
 
                   <div className="form-fields">
@@ -506,25 +556,163 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                       </div>
                     </div>
 
-                    <div className="field">
-                      <Label htmlFor="order-guests">
-                        Number of guests <span>*</span>
-                      </Label>
-                      <Input
-                        id="order-guests"
-                        name="guests"
-                        type="number"
-                        min={1}
-                        max={2000}
-                        inputMode="numeric"
-                        value={fields.guests}
-                        onChange={(e) => updateField('guests', e.target.value)}
-                        placeholder="e.g. 25"
-                        required
-                      />
+                    {/* Cake Size (inches) & Tiers */}
+                    <div className="field full">
+                      <div className="cake-size-header">
+                        <Label id="cake-size-group-label">
+                          Cake size (inches) <span>*</span>
+                        </Label>
+                        <button
+                          type="button"
+                          className="serving-guide-toggle"
+                          aria-expanded={showServingGuide}
+                          onClick={() => setShowServingGuide((prev) => !prev)}
+                        >
+                          <Info aria-hidden="true" />
+                          <span>{showServingGuide ? 'Hide serving guide' : 'Serving size guide'}</span>
+                        </button>
+                      </div>
+
+                      {showServingGuide && (
+                        <div className="serving-guide-card">
+                          <table className="serving-guide-table" aria-label="Cake serving portions guide">
+                            <thead>
+                              <tr>
+                                <th scope="col">Size</th>
+                                <th scope="col">Party Servings</th>
+                                <th scope="col">Wedding Servings</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {CAKE_SIZES.map((size) => {
+                                const guide = CAKE_SERVING_GUIDE[size];
+                                return (
+                                  <tr key={size}>
+                                    <td>{size}&quot;</td>
+                                    <td>
+                                      {guide.partyMin}–{guide.partyMax}
+                                    </td>
+                                    <td>
+                                      {guide.weddingMin}–{guide.weddingMax}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+
+                      <div className="tiers-list">
+                        {fields.cakeTiers.map((selectedSize, tierIndex) => {
+                          const tierNumber = tierIndex + 1;
+                          const tierHint =
+                            fields.cakeTiers.length > 1
+                              ? tierIndex === 0
+                                ? 'Bottom tier'
+                                : tierIndex === fields.cakeTiers.length - 1
+                                  ? 'Top tier'
+                                  : 'Middle tier'
+                              : '';
+                          return (
+                            <div key={tierNumber} className="tier-card">
+                              <div className="tier-card-head">
+                                <span className="tier-card-title">
+                                  <span>Tier {tierNumber}</span>
+                                  {tierHint && <span className="tier-card-hint">({tierHint})</span>}
+                                </span>
+                                {fields.cakeTiers.length > 1 && (
+                                  <button
+                                    type="button"
+                                    className="tier-remove-btn"
+                                    onClick={() => handleRemoveTier(tierIndex)}
+                                    aria-label={`Remove Tier ${tierNumber}`}
+                                  >
+                                    <Trash2 aria-hidden="true" />
+                                    <span>Remove</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              <div
+                                className="tier-size-grid"
+                                role="radiogroup"
+                                aria-label={`Tier ${tierNumber} cake size in inches`}
+                              >
+                                {CAKE_SIZES.map((size) => {
+                                  const isSelected = selectedSize === size;
+                                  const guide = CAKE_SERVING_GUIDE[size];
+                                  return (
+                                    <button
+                                      key={size}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={isSelected}
+                                      className={`size-option-btn ${isSelected ? 'is-selected' : ''}`}
+                                      onClick={() => handleSelectTierSize(tierIndex, size)}
+                                    >
+                                      <span className="size-option-inch">{size}&quot;</span>
+                                      <span className="size-option-serves">
+                                        {isWedding
+                                          ? `${guide.weddingMin}–${guide.weddingMax} wedding`
+                                          : `${guide.partyMin}–${guide.partyMax} party`}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="tier-add-row">
+                        {fields.cakeTiers.length < MAX_CAKE_TIERS ? (
+                          <button
+                            type="button"
+                            className="tier-add-btn"
+                            onClick={handleAddTier}
+                          >
+                            <Plus aria-hidden="true" />
+                            <span>Add Tier {fields.cakeTiers.length + 1}</span>
+                          </button>
+                        ) : (
+                          <span className="tier-limit-note">Maximum of 4 cake tiers selected.</span>
+                        )}
+                        <span className="tier-limit-note">
+                          {fields.cakeTiers.length} of {MAX_CAKE_TIERS} tiers
+                        </span>
+                      </div>
+
+                      {servingsTotals.selectedCount > 0 && (
+                        <div
+                          className="servings-summary-box"
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <div className="servings-summary-head">
+                            <span>Approximate total servings</span>
+                            <span>{formatCakeTiers(fields.cakeTiers)}</span>
+                          </div>
+                          <div className="servings-summary-grid">
+                            <div className={`servings-stat ${!isWedding ? 'is-primary' : ''}`}>
+                              <span className="servings-stat-label">Party Servings</span>
+                              <span className="servings-stat-value">
+                                {servingsTotals.partyMin}–{servingsTotals.partyMax}
+                              </span>
+                            </div>
+                            <div className={`servings-stat ${isWedding ? 'is-primary' : ''}`}>
+                              <span className="servings-stat-label">Wedding Servings</span>
+                              <span className="servings-stat-value">
+                                {servingsTotals.weddingMin}–{servingsTotals.weddingMax}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="field">
+                    <div className="field full">
                       <Label htmlFor="order-date">
                         Event date <span>*</span>
                       </Label>
@@ -888,8 +1076,15 @@ export function OrderForm({ standalone = false }: { standalone?: boolean }) {
                         <dd>{fields.occasion}</dd>
                       </div>
                       <div className="order-summary-row">
-                        <dt>Guests</dt>
-                        <dd>{fields.guests} guests</dd>
+                        <dt>Cake size</dt>
+                        <dd>{formatCakeTiers(fields.cakeTiers)}</dd>
+                      </div>
+                      <div className="order-summary-row">
+                        <dt>Approx. servings</dt>
+                        <dd>
+                          {servingsTotals.partyMin}–{servingsTotals.partyMax} party ·{' '}
+                          {servingsTotals.weddingMin}–{servingsTotals.weddingMax} wedding
+                        </dd>
                       </div>
                       <div className="order-summary-row">
                         <dt>Event date</dt>

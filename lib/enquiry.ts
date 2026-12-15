@@ -75,9 +75,52 @@ export function formatUkOrderDate(isoDate: string): string {
   }).format(new Date(`${isoDate}T12:00:00Z`));
 }
 
+export const CAKE_SIZES = [6, 8, 10, 12] as const;
+export type CakeSizeInches = (typeof CAKE_SIZES)[number];
+export type CakeTierSelection = '' | CakeSizeInches;
+export const MAX_CAKE_TIERS = 4;
+
+export const CAKE_SERVING_GUIDE: Record<
+  CakeSizeInches,
+  { partyMin: number; partyMax: number; weddingMin: number; weddingMax: number }
+> = {
+  6: { partyMin: 8, partyMax: 12, weddingMin: 18, weddingMax: 22 },
+  8: { partyMin: 15, partyMax: 20, weddingMin: 30, weddingMax: 35 },
+  10: { partyMin: 25, partyMax: 30, weddingMin: 50, weddingMax: 55 },
+  12: { partyMin: 35, partyMax: 40, weddingMin: 70, weddingMax: 75 },
+};
+
+export function isCakeSizeInches(value: unknown): value is CakeSizeInches {
+  return value === 6 || value === 8 || value === 10 || value === 12;
+}
+
+export function calculateCakeServings(tiers: CakeTierSelection[]) {
+  return tiers.reduce(
+    (acc, size) => {
+      if (!isCakeSizeInches(size)) return acc;
+      const guide = CAKE_SERVING_GUIDE[size];
+      return {
+        selectedCount: acc.selectedCount + 1,
+        partyMin: acc.partyMin + guide.partyMin,
+        partyMax: acc.partyMax + guide.partyMax,
+        weddingMin: acc.weddingMin + guide.weddingMin,
+        weddingMax: acc.weddingMax + guide.weddingMax,
+      };
+    },
+    { selectedCount: 0, partyMin: 0, partyMax: 0, weddingMin: 0, weddingMax: 0 }
+  );
+}
+
+export function formatCakeTiers(tiers: CakeTierSelection[]): string {
+  const valid = tiers.filter(isCakeSizeInches);
+  if (valid.length === 0) return 'Not selected';
+  const tierWord = valid.length === 1 ? 'tier' : 'tiers';
+  return `${valid.length} ${tierWord} (${valid.map((s) => `${s}"`).join(', ')})`;
+}
+
 export type OrderFormFields = {
   occasion: string;
-  guests: string;
+  cakeTiers: CakeTierSelection[];
   eventDate: string;
   weddingTime: string;
   weddingAddress: string;
@@ -95,9 +138,13 @@ export function validateStep1(fields: OrderFormFields, now = new Date()): string
   if (!fields.occasion.trim()) {
     return 'Please choose an occasion for your celebration.';
   }
-  const guestsNum = Number(fields.guests);
-  if (!fields.guests.trim() || !Number.isInteger(guestsNum) || guestsNum < 1 || guestsNum > 2000) {
-    return 'Please enter the approximate number of guests (at least 1).';
+  if (
+    !Array.isArray(fields.cakeTiers) ||
+    fields.cakeTiers.length < 1 ||
+    fields.cakeTiers.length > MAX_CAKE_TIERS ||
+    fields.cakeTiers.some((size) => !isCakeSizeInches(size))
+  ) {
+    return 'Please choose a cake size in inches for each tier.';
   }
   if (!isValidIsoDate(fields.eventDate)) {
     return 'Please choose a valid event date.';
