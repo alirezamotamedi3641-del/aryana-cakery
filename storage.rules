@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// Apply these rules in Firebase Console -> Storage -> Rules
+// Project: aryana-cackery-leeds
+// Bucket: aryana-cackery-leeds.firebasestorage.app
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAuthorisedAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'alirezamotamedi3641@gmail.com'
+        ];
+    }
+
+    function isValidGalleryImage() {
+      return request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif)');
+    }
+
+    // Known public media folder: existing hero video (direct get only, admin-only listing, read-only)
+    match /videos/{allPaths=**} {
+      allow get: if true;
+      allow list: if isAuthorisedAdmin();
+      allow write: if false;
+    }
+
+    // Known public media folder: website images if stored in /images/ (direct get only, admin-only listing, read-only)
+    match /images/{allPaths=**} {
+      allow get: if true;
+      allow list: if isAuthorisedAdmin();
+      allow write: if false;
+    }
+
+    // Known public media folder: published cake gallery images (direct get only, admin-only listing & management)
+    match /gallery/published/{allPaths=**} {
+      allow get: if true;
+      allow list: if isAuthorisedAdmin();
+      allow create, update: if isAuthorisedAdmin() && isValidGalleryImage();
+      allow delete: if isAuthorisedAdmin();
+    }
+
+    // Private draft gallery images: strictly admin-only viewing, listing and management
+    match /gallery/drafts/{allPaths=**} {
+      allow get, list: if isAuthorisedAdmin();
+      allow create, update: if isAuthorisedAdmin() && isValidGalleryImage();
+      allow delete: if isAuthorisedAdmin();
+    }
+
+    // Default for all other folders and root files: admin-only read/list, no public access, no writes
+    match /{allPaths=**} {
+      allow get, list: if isAuthorisedAdmin();
+      allow write: if false;
+    }
+  }
+}

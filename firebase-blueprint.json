@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "GalleryCake": {
+      "title": "GalleryCake",
+      "description": "A bespoke cake entry shown as a single gallery card (supporting multiple photos, cover image, categories, tags and publication status).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "SEO-friendly cake title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "alt": {
+          "type": "string",
+          "description": "Descriptive image alt text for accessibility and SEO.",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "occasion": {
+          "type": "string",
+          "description": "Primary celebration occasion.",
+          "enum": [
+            "Birthday",
+            "Wedding",
+            "Anniversary",
+            "Baby Shower",
+            "Corporate",
+            "Other"
+          ]
+        },
+        "tiers": {
+          "type": "string",
+          "description": "Number of cake tiers.",
+          "enum": ["1", "2", "3", "4", "5+"]
+        },
+        "gender": {
+          "type": "string",
+          "description": "Gender category for Birthday and Baby Shower cakes (empty string when not applicable or unselected).",
+          "enum": ["", "Boy", "Girl", "Unisex"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 30 tag labels associated with the cake."
+        },
+        "images": {
+          "type": "array",
+          "description": "Ordered array of 1 to 12 cake photos (each containing url, storagePath, alt and optional SEO title)."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "description": "URL or path of the primary cover image for this cake.",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether this cake is visible on the public /gallery page."
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin of the cake record.",
+          "enum": ["dashboard", "legacy"]
+        },
+        "displayOrder": {
+          "type": "number",
+          "description": "Sort priority for gallery display."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who created this cake.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cake was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the cake was last updated."
+        }
+      },
+      "required": [
+        "title",
+        "alt",
+        "occasion",
+        "tiers",
+        "gender",
+        "tags",
+        "images",
+        "coverImageUrl",
+        "published",
+        "source",
+        "displayOrder",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GalleryTag": {
+      "title": "GalleryTag",
+      "description": "A predefined or custom cake tag organised into one of the six gallery tag groups.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the tag.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "slug": {
+          "type": "string",
+          "description": "Normalised unique slug used to prevent duplicate tags.",
+          "minLength": 1,
+          "maxLength": 90,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "group": {
+          "type": "string",
+          "description": "Tag group identifier.",
+          "enum": [
+            "birthday-themes",
+            "characters-entertainment",
+            "sports-hobbies",
+            "cultural-country",
+            "cultural-festivals",
+            "age-groups"
+          ]
+        },
+        "isPredefined": {
+          "type": "boolean",
+          "description": "Indicates whether this tag is part of the core predefined taxonomy."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Whether this tag definition can be read by the public gallery filter bar."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who created this tag.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the tag was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the tag was last updated."
+        }
+      },
+      "required": [
+        "name",
+        "slug",
+        "group",
+        "isPredefined",
+        "visible",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly authorised Firebase Admin account permitted to manage cake media and tags.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Authorised Google email address.",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "description": "Admin role.",
+          "enum": ["admin"]
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the primary admin who granted access.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "role", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/galleryCakes/{cakeId}": {
+      "schema": {
+        "$ref": "#/entities/GalleryCake"
+      },
+      "description": "Gallery cake records. Published records are publicly readable; drafts and all mutations are restricted to verified admins."
+    },
+    "/galleryTags/{tagId}": {
+      "schema": {
+        "$ref": "#/entities/GalleryTag"
+      },
+      "description": "Predefined and custom cake tags organised into six groups. Visible tag metadata is readable for gallery filtering; mutations are restricted to verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Explicitly authorised admin accounts. Strictly restricted to verified admins."
+    }
+  }
+}

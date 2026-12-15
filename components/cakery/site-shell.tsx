@@ -17,6 +17,11 @@ export function SiteShell({
   const pathname = usePathname();
   const isStandalonePreview =
     pathname === '/cake-order-preview' || pathname.startsWith('/cake-order-preview/');
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  if (isAdminRoute) {
+    return <>{children}</>;
+  }
 
   if (isStandalonePreview) {
     return (

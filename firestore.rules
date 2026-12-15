@@ -1,0 +1,326 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'alirezamotamedi3641@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (
+          isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidOccasion(val) {
+      return val in [
+        'Birthday',
+        'Wedding',
+        'Anniversary',
+        'Baby Shower',
+        'Corporate',
+        'Other'
+      ];
+    }
+
+    function isValidTiers(val) {
+      return val in ['1', '2', '3', '4', '5+'];
+    }
+
+    function isValidGender(val, occasion) {
+      return val == ''
+        || (
+          (occasion == 'Birthday' || occasion == 'Baby Shower')
+          && val in ['Boy', 'Girl', 'Unisex']
+        );
+    }
+
+    function isValidTagGroup(val) {
+      return val in [
+        'birthday-themes',
+        'characters-entertainment',
+        'sports-hobbies',
+        'cultural-country',
+        'cultural-festivals',
+        'age-groups'
+      ];
+    }
+
+    function isValidGalleryCakeShape(data) {
+      return data.keys().hasAll([
+          'title',
+          'alt',
+          'occasion',
+          'tiers',
+          'gender',
+          'tags',
+          'images',
+          'coverImageUrl',
+          'published',
+          'source',
+          'displayOrder',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'alt',
+          'occasion',
+          'tiers',
+          'gender',
+          'tags',
+          'images',
+          'coverImageUrl',
+          'published',
+          'source',
+          'displayOrder',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.alt is string
+        && data.alt.size() >= 1
+        && data.alt.size() <= 320
+        && data.occasion is string
+        && isValidOccasion(data.occasion)
+        && data.tiers is string
+        && isValidTiers(data.tiers)
+        && data.gender is string
+        && isValidGender(data.gender, data.occasion)
+        && data.tags is list
+        && data.tags.size() <= 30
+        && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() >= 1 && data.tags[0].size() <= 80))
+        && data.images is list
+        && data.images.size() >= 1
+        && data.images.size() <= 12
+        && data.images[0] is map
+        && data.images[0].keys().hasAll(['url', 'storagePath', 'alt'])
+        && data.images[0].keys().hasOnly(['url', 'storagePath', 'alt', 'title'])
+        && data.images[0].url is string
+        && data.images[0].url.size() >= 1
+        && data.images[0].url.size() <= 1500
+        && data.images[0].storagePath is string
+        && data.images[0].storagePath.size() <= 500
+        && data.images[0].alt is string
+        && data.images[0].alt.size() <= 320
+        && (!('title' in data.images[0]) || (data.images[0].title is string && data.images[0].title.size() <= 140))
+        && data.coverImageUrl is string
+        && data.coverImageUrl.size() >= 1
+        && data.coverImageUrl.size() <= 1500
+        && data.published is bool
+        && data.source in ['dashboard', 'legacy']
+        && data.displayOrder is number
+        && data.displayOrder >= 0
+        && data.displayOrder <= 100000
+        && data.createdBy is string
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryCakeCreate(data) {
+      return isValidGalleryCakeShape(data)
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGalleryCakeUpdate(data) {
+      return isValidGalleryCakeShape(data)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGalleryTagShape(data) {
+      return data.keys().hasAll([
+          'name',
+          'slug',
+          'group',
+          'isPredefined',
+          'visible',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'slug',
+          'group',
+          'isPredefined',
+          'visible',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.slug is string
+        && data.slug.size() >= 1
+        && data.slug.size() <= 90
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.group is string
+        && isValidTagGroup(data.group)
+        && data.isPredefined is bool
+        && data.visible is bool
+        && data.createdBy is string
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryTagCreate(data) {
+      return isValidGalleryTagShape(data)
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidGalleryTagUpdate(data) {
+      return isValidGalleryTagShape(data)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUserCreate(data) {
+      return data.keys().hasAll(['email', 'role', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdBy', 'createdAt'])
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && data.role == 'admin'
+        && data.createdBy is string
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: galleryCakes
+    // ---------------------------------------------------------
+    match /galleryCakes/{cakeId} {
+      allow get: if isValidId(cakeId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(cakeId)
+        && isValidGalleryCakeCreate(incoming())
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(cakeId)
+        && isValidGalleryCakeUpdate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().source == existing().source
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'alt',
+          'occasion',
+          'tiers',
+          'gender',
+          'tags',
+          'images',
+          'coverImageUrl',
+          'published',
+          'displayOrder',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(cakeId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: galleryTags
+    // ---------------------------------------------------------
+    match /galleryTags/{tagId} {
+      allow get: if isValidId(tagId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(tagId)
+        && isValidGalleryTagCreate(incoming())
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(tagId)
+        && isValidGalleryTagUpdate(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'slug',
+          'group',
+          'isPredefined',
+          'visible',
+          'updatedAt'
+        ])
+        && isAdmin();
+
+      allow delete: if isSignedIn()
+        && isValidId(tagId)
+        && isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: admins (Authorised Admin Directory — PII Isolated)
+    // ---------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(adminUid)
+        && isValidAdminUserCreate(incoming())
+        && isBootstrappedAdmin();
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isValidId(adminUid)
+        && isBootstrappedAdmin();
+    }
+  }
+}
